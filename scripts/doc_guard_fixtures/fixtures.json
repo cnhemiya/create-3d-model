@@ -1,0 +1,7 @@
+[
+  { "file": "bad-link.md", "expect": ["dead-link"] },
+  { "file": "ghost.md", "expect": ["textual-dead-link", "duplicate-def"] },
+  { "file": "dangling.md", "expect": ["dangling-ref"] },
+  { "file": "dup.md", "expect": ["duplicate-def"] },
+  { "file": "bad-status.md", "expect": ["status-word"] }
+]

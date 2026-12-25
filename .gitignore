@@ -1,0 +1,8 @@
+# 模型产物（可由 scripts/make_*_model.py 重新生成）
+models/
+
+# Python 字节码缓存
+__pycache__/
+
+# 会话临时验证目录
+.verify/
