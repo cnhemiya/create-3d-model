@@ -75,6 +75,7 @@ python3 scripts/deploy_skill.py ~/.config/opencode/skills
 - **规范索引与编号体系**：`SPEC.md`（分册地图在同文件）
 - **契约 / 红线 / 限制 / 台账 / 决策**：`docs/spec/` 各分册
 - **glTF 2.0 规范页码索引**：`docs/references/glTF-2.0-资料索引.md`
+- **变更记录**：`docs/changelog/changelog-v0.1.0.md`
 
 标准工作流：拆参考图为部件表 → 改 `make_<name>_model.py` → 生成 → validate → 渲染预览迭代（一次只改一个参数）→ 按需导出。
 
