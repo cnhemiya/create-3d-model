@@ -2,7 +2,7 @@
 
 Language: [中文](README.md) | English
 
-[![Version](https://img.shields.io/badge/version-0.1.0-blue)](VERSION)
+[![Version](https://img.shields.io/badge/version-0.1.1-blue)](VERSION)
 [![License](https://img.shields.io/badge/license-MulanPSL--2.0-green)](LICENSE)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 
