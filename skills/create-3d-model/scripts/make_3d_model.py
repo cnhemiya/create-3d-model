@@ -8,7 +8,8 @@
 - 单一 Atlas 材质（baseColorTexture），颜色差异全部由 uv 区域决定；
 - 腮红/嘴/眉毛/发丝高光改为贴图绘制，删除对应几何部件。
 
-输出 models/chibi_girl.{gltf,bin,glb}。
+输出 chibi_girl.{gltf,bin,glb} + 贴图图集，落「脚本上上级 models/」
+（本技能内即 skills/create-3d-model/models/）。
 """
 
 from __future__ import annotations
@@ -719,7 +720,7 @@ def build_model() -> tuple[dict, bytes, bytes]:
     img_view = len(buffer_views) - 1
 
     doc: dict = {
-        "asset": {"version": "2.0", "generator": "make_girl_model.py"},
+        "asset": {"version": "2.0", "generator": "make_3d_model.py"},
         "scene": 0,
         "scenes": [{"name": "ChibiGirlScene", "nodes": [0]}],
         "nodes": [{"name": "ChibiGirl", "mesh": 0}],
@@ -749,7 +750,7 @@ def build_model() -> tuple[dict, bytes, bytes]:
 
 
 def main() -> int:
-    """写盘：models/chibi_girl.{gltf,bin,glb} + atlas.png。"""
+    """写盘：脚本上上级 models/ → chibi_girl.{gltf,bin,glb} + atlas.png。"""
     out_dir = Path(__file__).resolve().parent.parent / "models"
     out_dir.mkdir(parents=True, exist_ok=True)
     doc, bin_data, atlas_png = build_model()

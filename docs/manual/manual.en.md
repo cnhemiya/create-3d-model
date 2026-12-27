@@ -74,7 +74,7 @@ FBX is ASCII 7.4, single Mesh (KL-02).
 ### 2.4 Other tools
 
 ```bash
-python3 skills/create-3d-model/scripts/make_girl_model.py    # generate model + atlas
+python3 skills/create-3d-model/scripts/make_3d_model.py    # generate model + atlas
 python3 scripts/downsample_image.py assets/x.png 480 [--out y.png]  # downsample (Pillow)
 python3 scripts/doc_guard.py [--fixtures]                    # documentation gate / fixtures
 ```
@@ -102,7 +102,7 @@ at a time so failures are attributable.
 ### 3.4 New model
 
 ```bash
-cp skills/create-3d-model/scripts/make_girl_model.py scripts/make_<name>_model.py
+cp skills/create-3d-model/scripts/make_3d_model.py scripts/make_<name>_model.py
 ```
 
 Rewrite `_PART_SPECS` and `_build_part()`; note artifacts land in "models/ two levels above

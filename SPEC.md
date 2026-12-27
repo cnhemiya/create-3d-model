@@ -5,7 +5,7 @@
 | 前缀 | 定义文件 | 说明 |
 | --- | --- | --- |
 | C | docs/spec/behavior-contracts.md | 对外契约 |
-| AC | docs/spec/behavior-changes.md | 已接受的对外变更（暂无条目） |
+| AC | docs/spec/behavior-changes.md | 已接受的对外变更 |
 | KL | docs/spec/known-limitations.md | 有意不修 |
 | OPEN | docs/spec/issue-ledger.md | 未收口 |
 | TBD | docs/spec/issue-ledger.md | 待取证 |

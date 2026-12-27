@@ -17,7 +17,7 @@ Note: dsh-girl is modeled from a web image — the character design belongs to t
 
 ## ✨ Features
 
-- **Five-script toolchain**: `make_girl_model.py` parts-table-driven generation / `gltf_tool.py` read & validate (`inspect` / `validate` / `convert` / `create` / `dump`) / `render_gltf.py` software-render preview (samples embedded textures) / `export_mesh.py` OBJ+MTL and ASCII FBX export / `png_util.py` PNG encode & decode
+- **Five-script toolchain**: `make_3d_model.py` parts-table-driven generation / `gltf_tool.py` read & validate (`inspect` / `validate` / `convert` / `create` / `dump`) / `render_gltf.py` software-render preview (samples embedded textures) / `export_mesh.py` OBJ+MTL and ASCII FBX export / `png_util.py` PNG encode & decode
 - **UV + texture atlas**: a 1024 atlas of 4×4 tiles distinguished by UV regions (lace / skirt gold trim / apron whale / face / hair sheen), embedded in the GLB buffer under a single Atlas material
 - **Self-contained, zero runtime dependencies**: the skill directory ships every script; no pip, no venv, copy to deploy (Pillow only for the dev-time `downsample_image.py`)
 - **Gate protection**: `doc_guard.py` documentation gate (dead links / dangling numbers / status words / version consistency) plus 5 negative fixtures that prove it has teeth; model artifacts pass `validate` in both .gltf and .glb forms
@@ -55,7 +55,7 @@ The script removes the old copy then copies the whole directory (idempotent), ve
 1. Generate the model (writes into workspace `models/`):
 
    ```bash
-   python3 skills/create-3d-model/scripts/make_girl_model.py
+   python3 skills/create-3d-model/scripts/make_3d_model.py
    # → models/chibi_girl.{gltf,bin,glb} + texture atlas
    ```
 

@@ -17,7 +17,7 @@ create-3d-model 是一个通用 AI skill（Agent Skills 格式）及其配套工
 
 ## ✨ 特性
 
-- **五脚本工具链**：`make_girl_model.py` 部件表驱动生成 / `gltf_tool.py` 读写与校验（`inspect` / `validate` / `convert` / `create` / `dump`）/ `render_gltf.py` 软件渲染预览（采样内嵌贴图）/ `export_mesh.py` 导出 OBJ+MTL 与 ASCII FBX / `png_util.py` PNG 编解码
+- **五脚本工具链**：`make_3d_model.py` 部件表驱动生成 / `gltf_tool.py` 读写与校验（`inspect` / `validate` / `convert` / `create` / `dump`）/ `render_gltf.py` 软件渲染预览（采样内嵌贴图）/ `export_mesh.py` 导出 OBJ+MTL 与 ASCII FBX / `png_util.py` PNG 编解码
 - **UV + 贴图图集**：1024 图集 4×4 图块按 UV 区域区分（蕾丝 / 裙摆金边 / 围裙鲸鱼 / 脸部 / 发丝高光），嵌入 GLB buffer，单 Atlas 材质
 - **自包含零依赖**：技能目录自带全部脚本；无 pip、无 venv，复制即部署
 - **门禁保护**：`doc_guard.py` 文档门禁（死链 / 悬空编号 / 状态词 / 版本一致）+ 5 个负向夹具自证有牙；模型产物 .gltf 与 .glb 双形态 validate 通过
@@ -54,7 +54,7 @@ python3 scripts/deploy_skill.py ~/.config/opencode/skills
 1. 生成模型（写工作区 `models/`）：
 
    ```bash
-   python3 skills/create-3d-model/scripts/make_girl_model.py
+   python3 skills/create-3d-model/scripts/make_3d_model.py
    # → models/chibi_girl.{gltf,bin,glb} + 贴图图集
    ```
 

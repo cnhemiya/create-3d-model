@@ -65,7 +65,7 @@ OBJ 附带同目录 `.mtl` 与 `texture_0.png`（内嵌贴图提取）；FBX 为
 ### 2.4 其他工具
 
 ```bash
-python3 skills/create-3d-model/scripts/make_girl_model.py   # 生成模型与图集
+python3 skills/create-3d-model/scripts/make_3d_model.py   # 生成模型与图集
 python3 scripts/downsample_image.py assets/x.png 480 [--out y.png]  # 降采样（Pillow）
 python3 scripts/doc_guard.py [--fixtures]                   # 文档门禁/负向夹具
 ```
@@ -90,7 +90,7 @@ python3 scripts/doc_guard.py [--fixtures]                   # 文档门禁/负�
 ### 3.4 新模型
 
 ```bash
-cp skills/create-3d-model/scripts/make_girl_model.py scripts/make_<name>_model.py
+cp skills/create-3d-model/scripts/make_3d_model.py scripts/make_<name>_model.py
 ```
 
 重写 `_PART_SPECS` 与 `_build_part()`；注意产物写"脚本上上级/models/"。

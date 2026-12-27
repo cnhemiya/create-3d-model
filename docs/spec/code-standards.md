@@ -11,7 +11,7 @@
   不写 NORMAL（默认平直着色）；材质 `doubleSided: true`；
   baseColorFactor 线性值：`c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)**2.4`（R-03）；
   bufferView/accessor 4 字节对齐；GLB 的 buffer[0] 不带 uri。
-- **新模型脚本**：复制技能内 `make_girl_model.py` 改 `_PART_SPECS` 与几何参数，
+- **新模型脚本**：复制技能内 `make_3d_model.py` 改 `_PART_SPECS` 与几何参数，
   不动打包/图集逻辑；构造器保持 pos/idx/uv 同步追加。
 - **改动后必跑**：`black -q`、`python3 -m compileall`、冒烟（build → validate →
   render → export 任跑其相关项）；副本同源检查见 C-02。

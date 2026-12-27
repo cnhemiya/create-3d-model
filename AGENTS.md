@@ -7,7 +7,7 @@ create-3d-model：纯标准库的程序化 glTF 2.0 建模工具链（生成/校
 
 ## 快速开始
 
-生成 `python3 skills/create-3d-model/scripts/make_girl_model.py` ·
+生成 `python3 skills/create-3d-model/scripts/make_3d_model.py` ·
 校验 `python3 skills/create-3d-model/scripts/gltf_tool.py validate models/chibi_girl.gltf` ·
 预览 `python3 skills/create-3d-model/scripts/render_gltf.py models/chibi_girl.glb models/preview.png` ·
 导出 `python3 skills/create-3d-model/scripts/export_mesh.py models/chibi_girl.glb --obj models/chibi_girl.obj --fbx models/chibi_girl.fbx`

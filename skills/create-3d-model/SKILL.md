@@ -31,11 +31,11 @@ description: >-
 | `render_gltf.py` | 纯标准库软件光栅化预览器；`--az --el --dist --target-y --fov` 调相机；会解码并采样内嵌贴图，预览即贴图效果 |
 | `export_mesh.py` | 导出 OBJ(+MTL+贴图提取) 与 ASCII FBX 7.4 |
 | `png_util.py` | PNG 编码 / 带 filter 0-4 反滤波的解码 |
-| `make_girl_model.py` | **完整建模模板**（带 UV+贴图的女仆女孩）：部件表 `_PART_SPECS`、带 uv 构造器、`build_atlas` 图集；写新模型脚本时复制它改 |
+| `make_3d_model.py` | **完整建模模板**（带 UV+贴图的女仆女孩）：部件表 `_PART_SPECS`、带 uv 构造器、`build_atlas` 图集；写新模型脚本时复制它改 |
 
 工作区 `scripts/` 只放开发期工具（不随技能分发）：`doc_guard.py`（+ 负向夹具）、
 `deploy_skill.py`（通用部署）、`downsample_image.py`（图像降采样）；
-构造器库、打包器与颜色转换统一以技能自带的 `make_girl_model.py` 为准。
+构造器库、打包器与颜色转换统一以技能自带的 `make_3d_model.py` 为准。
 
 规范资料：`docs/references/glTF-2.0.pdf` + `docs/references/glTF-2.0-资料索引.md`
 （按页码查属性语义，如 §3.4 坐标系 p.25、§5 属性参考 p.76、GLB 结构 p.73）。
@@ -59,13 +59,13 @@ description: >-
 
 ### 3.2 写建模脚本
 
-新建 `scripts/make_<name>_model.py`（复制技能 `make_girl_model.py` 改最快）：
+新建 `scripts/make_<name>_model.py`（复制技能 `make_3d_model.py` 改最快）：
 
 - 部件表驱动：`_PART_SPECS = [(名称, 图块/颜色, 构造键), ...]`；
   `_build_part(kind, pos, idx, uv)` 用 if/elif 分发到构造器。
 - 构造器约定：**pos / idx / uv 三个列表同步追加**（每个顶点对应一个 uv）；
   索引存全局顶点下标，打包时由 `build_gltf` 重映射为各 primitive 的局部下标。
-- 常用构造器签名（带 uv 版，见 make_girl_model.py）：
+- 常用构造器签名（带 uv 版，见 make_3d_model.py）：
   - `_ring(pos, uv, radius, y, seg, v)` 环形顶点
   - `add_ellipsoid(pos, idx, uv, center, radii, seg_lon, seg_lat)` 球面 uv 展开
   - `add_torus(pos, idx, uv, center, major, minor, seg_major, seg_minor)`
