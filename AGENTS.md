@@ -7,17 +7,19 @@ create-3d-model：纯标准库的程序化 glTF 2.0 建模工具链（生成/校
 
 ## 快速开始
 
-生成 `python3 skills/create-3d-model/scripts/make_3d_model.py` ·
-校验 `python3 skills/create-3d-model/scripts/gltf_tool.py validate models/chibi_girl.gltf` ·
-预览 `python3 skills/create-3d-model/scripts/render_gltf.py models/chibi_girl.glb models/preview.png` ·
-导出 `python3 skills/create-3d-model/scripts/export_mesh.py models/chibi_girl.glb --obj models/chibi_girl.obj --fbx models/chibi_girl.fbx`
+生成 `python3 skills/create-3d-model/scripts/make_3d_model.py`（产物写技能目录
+`skills/create-3d-model/models/`，即「脚本上上级 models/」）·
+校验 `python3 skills/create-3d-model/scripts/gltf_tool.py validate skills/create-3d-model/models/chibi_girl.gltf` ·
+预览 `python3 skills/create-3d-model/scripts/render_gltf.py skills/create-3d-model/models/chibi_girl.glb skills/create-3d-model/models/preview.png` ·
+导出 `python3 skills/create-3d-model/scripts/export_mesh.py skills/create-3d-model/models/chibi_girl.glb --obj skills/create-3d-model/models/chibi_girl.obj --fbx skills/create-3d-model/models/chibi_girl.fbx`
 
 ## 仓库结构
 
 - `skills/create-3d-model/` — 技能：SKILL.md + 工具链五脚本（**权威来源**，C-02）
 - `scripts/` — 开发期工具：doc_guard.py（+ 负向夹具）、deploy_skill.py、downsample_image.py（Pillow）
 - `docs/spec/` — 规范分册；`docs/references/` — glTF 2.0 规范 PDF + 页码索引
-- `assets/` — 参考图；`models/` — 产物（gitignore，可再生）
+- `assets/` — 参考图；`models/` — 工作区 make_<name> 脚本的产物（gitignore，可再生；
+  技能模板产物在技能目录 `models/`）
 
 ## 状态指针
 
@@ -29,6 +31,7 @@ create-3d-model：纯标准库的程序化 glTF 2.0 建模工具链（生成/校
 `python3 scripts/doc_guard.py`（文档自检）·
 `python3 scripts/doc_guard.py --fixtures`（负向夹具）·
 `python3 skills/create-3d-model/scripts/gltf_tool.py validate models/<name>.gltf`
+（models/ 按脚本位置解析：工作区脚本→工作区 models/，技能模板→技能目录 models/）
 
 ## Never 规则（防错清单摘要）
 
@@ -44,3 +47,5 @@ create-3d-model：纯标准库的程序化 glTF 2.0 建模工具链（生成/校
 - `docs/spec/code-standards.md` — 写脚本前必读
 - `skills/create-3d-model/SKILL.md` — 建模工作流
 - `docs/references/glTF-2.0-资料索引.md` — 规范页码索引
+- `docs/manual/manual.zh_CN.md` / `manual.en.md` — 操作手册（部署/命令/排错）
+- `docs/changelog/` — 变更记录（一版一文件）

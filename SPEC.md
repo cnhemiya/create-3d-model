@@ -27,6 +27,8 @@
 | docs/spec/issue-ledger.md | 会话开始查未收口项 |
 | docs/spec/security-redlines.md | 提交红线相关改动前 |
 | docs/spec/decision-ledger.md | 查"为什么这么定"时 |
+| docs/manual/manual.zh_CN.md · manual.en.md | 操作手册：部署/命令/编辑配方/排错 |
+| docs/changelog/changelog-v<semver>.md | 查某版本改了什么（一版一文件） |
 
 ## 当前基线
 

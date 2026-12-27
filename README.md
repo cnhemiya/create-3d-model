@@ -51,18 +51,20 @@ python3 scripts/deploy_skill.py ~/.config/opencode/skills
 
 ## 🚀 快速开始
 
-1. 生成模型（写工作区 `models/`）：
+1. 生成模型（产物写技能目录 `skills/create-3d-model/models/`，即「脚本上上级 models/」约定；
+   复制脚本到工作区 `scripts/` 的新模型才写工作区 `models/`）：
 
    ```bash
    python3 skills/create-3d-model/scripts/make_3d_model.py
-   # → models/chibi_girl.{gltf,bin,glb} + 贴图图集
+   # → skills/create-3d-model/models/chibi_girl.{gltf,bin,glb} + 贴图图集
    ```
 
 2. 校验与渲染预览：
 
    ```bash
-   python3 skills/create-3d-model/scripts/gltf_tool.py validate models/chibi_girl.gltf
-   python3 skills/create-3d-model/scripts/render_gltf.py models/chibi_girl.glb \
+   M=skills/create-3d-model/models
+   python3 skills/create-3d-model/scripts/gltf_tool.py validate $M/chibi_girl.gltf
+   python3 skills/create-3d-model/scripts/render_gltf.py $M/chibi_girl.glb \
      /tmp/preview.png --az 0 --el 6 --dist 5 --target-y 1.1
    ```
 

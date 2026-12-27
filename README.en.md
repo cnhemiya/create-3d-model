@@ -52,18 +52,21 @@ The script removes the old copy then copies the whole directory (idempotent), ve
 
 ## 🚀 Quick Start
 
-1. Generate the model (writes into workspace `models/`):
+1. Generate the model (artifacts land in `skills/create-3d-model/models/`, i.e. the
+   "models/ two levels above the script" convention; only new models copied into
+   workspace `scripts/` write into workspace `models/`):
 
    ```bash
    python3 skills/create-3d-model/scripts/make_3d_model.py
-   # → models/chibi_girl.{gltf,bin,glb} + texture atlas
+   # → skills/create-3d-model/models/chibi_girl.{gltf,bin,glb} + texture atlas
    ```
 
 2. Validate and render a preview:
 
    ```bash
-   python3 skills/create-3d-model/scripts/gltf_tool.py validate models/chibi_girl.gltf
-   python3 skills/create-3d-model/scripts/render_gltf.py models/chibi_girl.glb \
+   M=skills/create-3d-model/models
+   python3 skills/create-3d-model/scripts/gltf_tool.py validate $M/chibi_girl.gltf
+   python3 skills/create-3d-model/scripts/render_gltf.py $M/chibi_girl.glb \
      /tmp/preview.png --az 0 --el 6 --dist 5 --target-y 1.1
    ```
 
