@@ -149,5 +149,5 @@ python3 -m compileall -q scripts skills/create-3d-model/scripts
 
 - 工作流与触发条件：`skills/create-3d-model/SKILL.md`
 - 规范索引/契约/红线/限制/台账：`SPEC.md` 与 `docs/spec/`
-- glTF 2.0 规范页码索引：`docs/references/glTF-2.0-资料索引.md`
+- glTF 2.0 规范页码索引：`docs/references/glTF-2.0-index.md`
 - 英文手册：`docs/manual/manual.en.md`

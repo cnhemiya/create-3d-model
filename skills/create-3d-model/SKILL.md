@@ -37,7 +37,7 @@ description: >-
 `deploy_skill.py`（通用部署）、`downsample_image.py`（图像降采样）；
 构造器库、打包器与颜色转换统一以技能自带的 `make_3d_model.py` 为准。
 
-规范资料：`docs/references/glTF-2.0.pdf` + `docs/references/glTF-2.0-资料索引.md`
+规范资料：`docs/references/glTF-2.0.pdf` + `docs/references/glTF-2.0-index.md`
 （按页码查属性语义，如 §3.4 坐标系 p.25、§5 属性参考 p.76、GLB 结构 p.73）。
 
 产物目录：工作区 `models/`（.gltf/.bin/.glb、图集、预览图）。
@@ -155,7 +155,7 @@ python3 $SK/export_mesh.py models/<name>.glb \
 - 索引类型用 UNSIGNED_SHORT（5123）时单 primitive 顶点下标须 < 65536。
 - `baseColorFactor`/`Kd` 为线性 RGB；显示色 = sRGB(线性)。
 - bufferView `byteStride` 非 0 时须 4 的倍数；accessor `byteOffset` 须对齐分量大小。
-- 更多语义按 `docs/references/glTF-2.0-资料索引.md` 的页码查 PDF 原文。
+- 更多语义按 `docs/references/glTF-2.0-index.md` 的页码查 PDF 原文。
 
 ## 5. 环境坑（实测）
 

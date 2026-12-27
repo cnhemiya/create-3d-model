@@ -23,7 +23,7 @@
   `scripts/downsample_image.py`（LANCZOS 降采样，Pillow 仅开发期）
 - **文档**：`AGENTS.md`；双语 `README.md` / `README.en.md`；双语操作手册
   `docs/manual/manual.zh_CN.md` / `manual.en.md`；glTF 2.0 规范页码索引
-  `docs/references/glTF-2.0-资料索引.md` + 规范 PDF
+  `docs/references/glTF-2.0-index.md` + 规范 PDF
 - **素材与治理**：`assets/` 参考图与 480 宽预览；`VERSION` 0.1.0；
   `LICENSE` MulanPSL-2.0；`.gitignore`（models/ 可再生、缓存、临时目录）
 

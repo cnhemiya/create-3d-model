@@ -46,6 +46,6 @@ create-3d-model：纯标准库的程序化 glTF 2.0 建模工具链（生成/校
 - `SPEC.md` — 规范索引（编号体系/基线/维护规约）
 - `docs/spec/code-standards.md` — 写脚本前必读
 - `skills/create-3d-model/SKILL.md` — 建模工作流
-- `docs/references/glTF-2.0-资料索引.md` — 规范页码索引
+- `docs/references/glTF-2.0-index.md` — 规范页码索引
 - `docs/manual/manual.zh_CN.md` / `manual.en.md` — 操作手册（部署/命令/排错）
 - `docs/changelog/` — 变更记录（一版一文件）

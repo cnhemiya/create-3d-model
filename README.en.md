@@ -78,7 +78,7 @@ The script removes the old copy then copies the whole directory (idempotent), ve
 - **Modeling workflow and parameter recipes**: `skills/create-3d-model/SKILL.md`
 - **Spec index and numbering system**: `SPEC.md` (volume map inside)
 - **Contracts / redlines / limitations / ledgers / decisions**: the volumes under `docs/spec/`
-- **glTF 2.0 spec page index**: `docs/references/glTF-2.0-资料索引.md`
+- **glTF 2.0 spec page index**: `docs/references/glTF-2.0-index.md`
 - **Changelog**: `docs/changelog/changelog-v0.1.0.md`
 
 Standard workflow: decompose the reference image into a parts table → edit `make_<name>_model.py` → generate → validate → iterate on the rendered preview (change one parameter at a time) → export if needed.

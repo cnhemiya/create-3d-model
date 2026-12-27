@@ -166,5 +166,5 @@ git tag (effective once the repository is initialized).
 
 - Workflow and trigger conditions: `skills/create-3d-model/SKILL.md`
 - Spec index / contracts / redlines / limitations / ledgers: `SPEC.md` and `docs/spec/`
-- glTF 2.0 spec page index: `docs/references/glTF-2.0-资料索引.md`
+- glTF 2.0 spec page index: `docs/references/glTF-2.0-index.md`
 - Chinese manual: `docs/manual/manual.zh_CN.md`
