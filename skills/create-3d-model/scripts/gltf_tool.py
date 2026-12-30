@@ -35,7 +35,7 @@ from typing import Any
 
 GLB_MAGIC = 0x46546C67  # "glTF"
 CHUNK_TYPE_JSON = 0x4E4F534A  # "JSON"
-CHUNK_TYPE_BIN = 0x4E494221  # "BIN\0"
+CHUNK_TYPE_BIN = 0x004E4942  # "BIN\0"（小端读取；原常量 0x4E494221 字节序写反）
 
 #: componentType -> (英文名, 单分量字节数)
 COMPONENT_TYPES: dict[int, tuple[str, int]] = {
