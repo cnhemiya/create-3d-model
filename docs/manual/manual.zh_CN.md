@@ -2,7 +2,7 @@
 
 [← README](../../README.md) ｜ [← SPEC 索引](../../SPEC.md)
 
-适用版本：0.1.2（取数：`cat VERSION`）。本手册覆盖部署、命令、编辑配方、预览迭代、导出互操作与排错表；规范事实以 `docs/spec/` 分册为准，工作流以 `skills/create-3d-model/SKILL.md` 为准。
+适用版本：0.1.3（取数：`cat VERSION`）。本手册覆盖部署、命令、编辑配方、预览迭代、导出互操作与排错表；规范事实以 `docs/spec/` 分册为准，工作流以 `skills/create-3d-model/SKILL.md` 为准。
 
 ## 1. 部署
 

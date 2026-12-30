@@ -2,7 +2,7 @@
 
 [← README](../../README.md) | [← SPEC index](../../SPEC.md)
 
-Applies to version 0.1.2 (read via `cat VERSION`). This manual covers deployment, commands,
+Applies to version 0.1.3 (read via `cat VERSION`). This manual covers deployment, commands,
 editing recipes, preview iteration, export interoperability, and a troubleshooting table.
 Normative facts live in the `docs/spec/` volumes; the workflow lives in
 `skills/create-3d-model/SKILL.md`.
