@@ -1,5 +1,7 @@
-# 模型产物（可由 scripts/make_*_model.py 重新生成）
-models/
+# 模型产物（可由 scripts/make_*_model.py 重新生成；D-02/R-01）
+# 工作区与技能目录两处均为可再生产物；技能模板产物经裁决不入库（D-07，2026-12-30）
+/models/
+skills/create-3d-model/models/
 
 # Python 字节码缓存
 __pycache__/
