@@ -33,6 +33,13 @@ create-3d-model：纯标准库的程序化 glTF 2.0 建模工具链（生成/校
 `python3 skills/create-3d-model/scripts/gltf_tool.py validate models/<name>.gltf`
 （models/ 按脚本位置解析：工作区脚本→工作区 models/，技能模板→技能目录 models/）
 
+## 提交与推送（工作流约定）
+
+- **不自动提交、不自动推送**：改动完成后留在工作区，等用户明确指示再
+  commit/push/tag（2026-12-30 用户裁决，D-06；v0.1.3 及之前的自动提交保留）。
+- 用户指示提交时仍按仓库惯例：内容 commit 与 release commit 分离，
+  release 附 changelog 与附注 tag，双推 origin＋gitee。
+
 ## Never 规则（防错清单摘要）
 
 - 手改 `models/` 产物：参数只改脚本，产物重生成（R-01）
