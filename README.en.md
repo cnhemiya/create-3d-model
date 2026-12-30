@@ -2,7 +2,7 @@
 
 Language: [中文](README.md) | English
 
-[![Version](https://img.shields.io/badge/version-0.1.3-blue)](VERSION)
+[![Version](https://img.shields.io/badge/version-0.1.4-blue)](VERSION)
 [![License](https://img.shields.io/badge/license-MulanPSL--2.0-green)](LICENSE)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 
@@ -79,7 +79,7 @@ The script removes the old copy then copies the whole directory (idempotent), ve
 - **Spec index and numbering system**: `SPEC.md` (volume map inside)
 - **Contracts / redlines / limitations / ledgers / decisions**: the volumes under `docs/spec/`
 - **glTF 2.0 spec page index**: `docs/references/glTF-2.0-index.md`
-- **Changelog**: `docs/changelog/changelog-v0.1.0.md`
+- **Changelog**: `docs/changelog/` (directory, one file per version)
 
 Standard workflow: decompose the reference image into a parts table → edit `make_<name>_model.py` → generate → validate → iterate on the rendered preview (change one parameter at a time) → export if needed.
 

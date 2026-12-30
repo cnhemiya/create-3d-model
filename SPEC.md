@@ -32,7 +32,7 @@
 
 ## 当前基线
 
-- 版本：0.1.3（tag v0.1.3；取数：`git describe --tags 2>/dev/null || git rev-parse --short HEAD`）
+- 版本：0.1.4（tag v0.1.4；取数：`git describe --tags 2>/dev/null || git rev-parse --short HEAD`）
 - 文档自检：`python3 scripts/doc_guard.py` 全 0；负向夹具 `python3 scripts/doc_guard.py --fixtures` 全符合期望
 
 ## 维护规约

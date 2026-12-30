@@ -2,7 +2,7 @@
 
 语言：中文 | [English](README.en.md)
 
-[![Version](https://img.shields.io/badge/version-0.1.3-blue)](VERSION)
+[![Version](https://img.shields.io/badge/version-0.1.4-blue)](VERSION)
 [![License](https://img.shields.io/badge/license-MulanPSL--2.0-green)](LICENSE)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 
@@ -77,7 +77,7 @@ python3 scripts/deploy_skill.py ~/.config/opencode/skills
 - **规范索引与编号体系**：`SPEC.md`（分册地图在同文件）
 - **契约 / 红线 / 限制 / 台账 / 决策**：`docs/spec/` 各分册
 - **glTF 2.0 规范页码索引**：`docs/references/glTF-2.0-index.md`
-- **变更记录**：`docs/changelog/changelog-v0.1.0.md`
+- **变更记录**：`docs/changelog/`（目录，一版一文件）
 
 标准工作流：拆参考图为部件表 → 改 `make_<name>_model.py` → 生成 → validate → 渲染预览迭代（一次只改一个参数）→ 按需导出。
 
