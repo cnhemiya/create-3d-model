@@ -166,8 +166,11 @@ def export_obj(asset: gt.GltfAsset, out_obj: Path) -> None:
         pbr = mat.get("pbrMetallicRoughness", {})
         kd = pbr.get("baseColorFactor", [1.0, 1.0, 1.0, 1.0])
         mtl_lines.append(f"newmtl {mname}")
-        if mat.get("baseColorTexture") is not None:
-            tex_idx = mat["baseColorTexture"].get("index", 0)
+        bct = mat.get("baseColorTexture") or (
+            mat.get("pbrMetallicRoughness") or {}
+        ).get("baseColorTexture")
+        if bct is not None:
+            tex_idx = bct.get("index", 0)
             tex_file = tex_names[tex_idx] if tex_idx < len(tex_names) else None
             mtl_lines.append("Kd 1 1 1")
             if tex_file:
