@@ -160,7 +160,7 @@ python3 -m compileall -q scripts skills/create-3d-model/scripts
 ```
 
 The version lives in `VERSION`; on release, sync the SPEC.md "current baseline" line and the
-git tag (effective once the repository is initialized).
+git tag; full rules: `docs/spec/git-workflow.md`.
 
 ## 8. Related Documents
 

@@ -21,6 +21,7 @@
 | 分册 | 何时读 |
 | --- | --- |
 | docs/spec/code-standards.md | 写/改任何脚本前 |
+| docs/spec/git-workflow.md | 提交/发版/打 tag/推送前 |
 | docs/spec/behavior-contracts.md | 改输出格式、导出管线前 |
 | docs/spec/behavior-changes.md | 登记对外行为变更时 |
 | docs/spec/known-limitations.md | 判断"这是不是 bug"前 |

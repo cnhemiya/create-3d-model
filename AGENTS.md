@@ -39,6 +39,7 @@ create-3d-model：纯标准库的程序化 glTF 2.0 建模工具链（生成/校
   commit/push/tag（2026-12-30 用户裁决，D-06；v0.1.3 及之前的自动提交保留）。
 - 用户指示提交时仍按仓库惯例：内容 commit 与 release commit 分离，
   release 附 changelog 与附注 tag，双推 origin＋gitee。
+- 提交/tag/发版/推送全量规则见 `docs/spec/git-workflow.md`（spec-helper §9 落地）。
 
 ## Never 规则（防错清单摘要）
 

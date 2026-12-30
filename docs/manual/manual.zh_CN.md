@@ -143,7 +143,7 @@ uv run --with black black -q <改动脚本>
 python3 -m compileall -q scripts skills/create-3d-model/scripts
 ```
 
-版本写于 `VERSION`；发版时同步 SPEC.md「当前基线」与 git tag（仓库初始化后生效）。
+版本写于 `VERSION`；发版时同步 SPEC.md「当前基线」与 git tag；全量规则见 `docs/spec/git-workflow.md`。
 
 ## 8. 相关文档
 
