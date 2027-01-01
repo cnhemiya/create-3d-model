@@ -29,7 +29,7 @@ description: >-
 |---|---|
 | `gltf_tool.py` | glTF 读写 CLI：`inspect`（概要/包围盒）、`validate`（结构校验）、`convert`（.gltf↔.glb）、`create`（示例立方体）、`dump` |
 | `render_gltf.py` | 纯标准库软件光栅化预览器；`--az --el --dist --target-y --fov` 调相机；会解码并采样内嵌贴图，预览即贴图效果 |
-| `export_mesh.py` | 导出 OBJ(+MTL+贴图提取) 与 ASCII FBX 7.4 |
+| `export_mesh.py` | 导出 OBJ(+MTL+贴图提取) 与二进制 FBX 7.4（`--fbx-ascii` 旧版 ASCII 变体） |
 | `png_util.py` | PNG 编码 / 带 filter 0-4 反滤波的解码 |
 | `make_3d_model.py` | **完整建模模板**（带 UV+贴图的女仆女孩）：部件表 `_PART_SPECS`、带 uv 构造器、`build_atlas` 图集；写新模型脚本时复制它改 |
 
@@ -122,8 +122,9 @@ python3 $SK/render_gltf.py models/<name>.glb models/preview_<name>.png \
 - 图集：1024×1024、4×4 个 256 图块（`build_atlas` + `TILE_INDEX` 登记图块名→列行）；
   用椭圆/椭圆环/行带等基元画图案（蕾丝 scallop、金边、鲸鱼、脸部腮红嘴眉、发丝高光）。
 - 每部件的 0..1 uv 在打包前重映射到所属图块矩形：`uv = ((tx+u)/4, (ty+v)/4)`。
-- 贴图以 `images[0].bufferView` 嵌入 buffer（4 字节对齐），材质挂
-  `baseColorTexture`；render_gltf 会解码采样，预览图即贴图效果。
+- 贴图以 `images[0].bufferView` 嵌入 buffer（4 字节对齐），材质在
+  `pbrMetallicRoughness` 内挂 `baseColorTexture`（层级约定见 §4）；
+  render_gltf 会解码采样，预览图即贴图效果。
 - 脸部球面 uv：脸正面在 u=0.25、赤道 v=0.5；画五官时按此定位图块坐标。
 - 裙摆截锥 v=0 在底边：金边/下摆图案画在图块顶部。
 
@@ -137,8 +138,11 @@ python3 $SK/export_mesh.py models/<name>.glb \
 
 - OBJ：逐 primitive 分 `g` 组 + `usemtl`；贴图材质写 `map_Kd` 并把内嵌贴图提取到
   OBJ 同目录（`texture_N.png`）；无贴图材质写线性 `Kd`。OBJ 需与 .mtl、贴图同目录。
-- FBX：ASCII 7.4 单 Mesh 合并；含逐顶点法线（相邻面平均）、逐多边形顶点 UV、
-  按多边形材质索引；多边形末顶点用补码负索引标记。
+- FBX：二进制 7.4 单 Mesh 合并（`--fbx`）；含逐顶点法线（相邻面平均）、
+  逐多边形顶点 UV、按多边形材质索引与 Material/Texture/Video 节点（贴图按
+  同目录相对路径引用）；Z-up 坐标（glTF Y-up 写为 (x,−z,y)）、UV 写 `1 - v`
+  （FBX 导入器不翻 v）、恒等旋转；旧版 ASCII 7.4 走 `--fbx-ascii`（无材质/
+  贴图，Blender 5.x 拒收）。多边形末顶点用补码负索引标记。
 
 ### 3.7 交付与汇报
 
@@ -155,6 +159,10 @@ python3 $SK/export_mesh.py models/<name>.glb \
 - 索引类型用 UNSIGNED_SHORT（5123）时单 primitive 顶点下标须 < 65536。
 - `baseColorFactor`/`Kd` 为线性 RGB；显示色 = sRGB(线性)。
 - bufferView `byteStride` 非 0 时须 4 的倍数；accessor `byteOffset` 须对齐分量大小。
+- PBR 贴图引用（`baseColorTexture` 等）必须写在 `pbrMetallicRoughness` **内部**；
+  放材质顶层会被 Blender 等解析器忽略 → 白模。
+- uv 原点：glTF 在左上（v 向下）、OBJ 规范在左下（v 向上）；导出 OBJ 时 `vt`
+  须写 `1 - v`，否则 Blender 的 OBJ 导入上下翻转、图集图块行错位。
 - 更多语义按 `docs/references/glTF-2.0-index.md` 的页码查 PDF 原文。
 
 ## 5. 环境坑（实测）
@@ -166,13 +174,24 @@ python3 $SK/export_mesh.py models/<name>.glb \
 - 索引追加用逐个整数 `idx += [a, b, c]`；写成元组列表会让 `struct.pack` 报错。
 - 共享顶点数组时索引必须重映射为局部下标，否则 validate 报越界。
 - 判定文件格式看内容（GLB 以 `glTF` 魔数开头），不要只信扩展名。
+- `render_gltf.py` 无条件逐 primitive 采样贴图，查不出「贴图没挂上」类结构错误；
+  怀疑白模时用 bpy（`uv pip install bpy`）无头导入复核节点树。
+- `add_box` 六面共享 8 顶点时逐面覆写 uv 会互串（顶面串到图块边界出噪点）；
+  带贴图的模型每面应独立 4 顶点（模板 `add_box` 已改为每面独立 4 顶点，
+  自写盒构造器时照此办理）。
+- Blender 5.0 的 FBX 导入器拒收 ASCII FBX（`ASCII FBX files are not
+  supported`）；手写二进制 FBX 时，带子记录的节点须以空 sentinel 记录
+  （endOffset=0、nameLen=0，占 13 字节）收尾，文件尾须带 trailer
+  （12 零＋GUID＋14 零＋版本号＋120 零＋GUID），漏写任一项报
+  「nested block sentinel」类导入错误。
 
 ## 6. 验收清单
 
 - [ ] `validate` 对 .gltf 与 .glb 均通过
 - [ ] 预览图与参考图部件位置/颜色一致（read_image 自检，迭代到满意）
 - [ ] `inspect` 的顶点/三角形/包围盒与预期一致，计数记入交付说明
-- [ ] 若导出：OBJ 面索引越界检查为 0；FBX `Vertices` 分量数 = 3×顶点数、
-      `PolygonVertexIndex` 个数 = 3×三角形数
+- [ ] 若导出：OBJ 面索引越界检查为 0；FBX 用 bpy 无头复导入：UV 多重集与
+      glTF 导入同向、尺寸一致、贴图链接生效（`--fbx-ascii` 形态查 `Vertices`
+      分量数 = 3×顶点数、`PolygonVertexIndex` 个数 = 3×三角形数）
 - [ ] 改动脚本通过 black 与 `python3 -m compileall`
 - [ ] 引用工具链脚本一律走技能路径（`skills/create-3d-model/scripts/`）；工作区 `scripts/` 只放开发期工具

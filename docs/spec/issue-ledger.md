@@ -10,4 +10,4 @@
 
 | 编号 | 待取证事项 | 缺什么条件 | 取证动作（可粘贴命令或步骤） | 取证后出口 |
 | --- | --- | --- | --- | --- |
-| TBD-01 | FBX 产物未经 Blender/Maya/Unity 实导入验证 | 缺三维软件环境 | 在 Blender 导入 models/chibi_girl.fbx，核对网格/UV/材质 | 转 AC／KL 或关闭 |
+| TBD-01 | FBX 产物未经 Blender/Maya/Unity 实导入验证 | ✅ 已收口（2027-01-01）：二进制 FBX 落地并经 bpy 5.0.1 无头验证——导入 OK、UV 多重集与 glTF 导入 100% 同向、尺寸比 1.0、AtlasMaterial/image0 has_data=True、EEVEE 渲染贴图与朝向正确；ASCII 形态拒收结论转 KL-02／KL-07 | 无需再取证；Maya/Unity 侧未测（KL-02 覆盖） | 收口 |
