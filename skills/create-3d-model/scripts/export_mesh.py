@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""glTF/glb -> OBJ(+MTL) / FBX(ASCII 7.4) 导出工具（纯标准库）。
+"""glTF/glb -> OBJ(+MTL) / FBX(二进制 7.4) 导出工具（纯标准库）。
 
 从 glTF 2.0 资产读取所有 primitive 的 POSITION/TEXCOORD_0/索引/材质，
 合并导出为：
 - OBJ：v/vt/vn/f + 配套 MTL（含 baseColorTexture 的 map_Kd 引用，
   贴图从资产 buffer 中提取为独立 PNG 放在 OBJ 同目录）；
-- FBX：ASCII FBX 7.4（FBXHeaderExtension/GlobalSettings/Definitions/
-  Objects(Model+Geometry)/Connections），单 Mesh 合并全部 primitive，
-  含逐顶点法线、逐多边形顶点 UV、按多边形材质索引。
+- FBX：二进制 FBX 7.4（`--fbx`，Blender 5.x 可导入；记录格式
+  [endOffset u32 绝对][numProps u32][propListLen u32][nameLen u8][name][属性/子记录]），
+  单 Mesh 合并全部 primitive，含逐顶点法线、逐多边形顶点 UV、
+  Material/Texture/Video 节点与贴图相对路径引用；
+  `--fbx-ascii` 输出旧版 ASCII 7.4（无材质/贴图节点，Blender 5.x 拒收）。
 
 用法::
 
@@ -20,6 +22,7 @@ from __future__ import annotations
 import argparse
 import struct
 import sys
+import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -195,7 +198,8 @@ def export_obj(asset: gt.GltfAsset, out_obj: Path) -> None:
             obj.append("v " + " ".join(f"{c:.6f}" for c in v))
         if prim.uvs is not None:
             for u, v in prim.uvs:
-                obj.append(f"vt {u:.6f} {v:.6f}")
+                # OBJ 规范 uv 原点在左下（glTF 在左上），导出时翻转 v 对齐
+                obj.append(f"vt {u:.6f} {1.0 - v:.6f}")
         for n in normals:
             obj.append("vn " + " ".join(f"{c:.6f}" for c in n))
         has_uv = prim.uvs is not None
@@ -215,6 +219,418 @@ def export_obj(asset: gt.GltfAsset, out_obj: Path) -> None:
         t_off += len(prim.uvs) if prim.uvs else 0
         n_off += len(prim.verts)
     out_obj.write_text("\n".join(obj) + "\n", encoding="utf-8")
+
+
+# --------------------------------------------------------------------------
+# FBX（二进制 7.4）导出
+# --------------------------------------------------------------------------
+
+
+class _FbxNode:
+    """二进制 FBX 记录：[endOffset u32 绝对][numProps u32][propListLen u32]
+    [nameLen u8][name][属性×numProps][子记录…]；name 不带尾零。
+    """
+
+    def __init__(
+        self, name: str, props: list[bytes] | None = None, children: list = ()
+    ) -> None:
+        self.name = name
+        self.props = props or []
+        self.children = list(children)
+
+    def serialize(self, pos: int) -> bytes:
+        name = self.name.encode("utf-8")
+        props_b = b"".join(self.props)
+        q = pos + 13 + len(name) + len(props_b)
+        child_blobs: list[bytes] = []
+        for c in self.children:  # 子记录顺序排布，各自 endOffset 才自洽
+            blob = c.serialize(q)
+            child_blobs.append(blob)
+            q += len(blob)
+        if not self.props or self.children:
+            # 块节点（含子记录的节点，无论有无直接属性）以空 sentinel 收尾
+            # （endOffset=0、nameLen=0，占 13 字节），读取器据此判界；
+            # 纯叶属性节点不带；对照 Blender 5.0 导出样本
+            child_blobs.append(struct.pack("<IIIB", 0, 0, 0, 0))
+        children_b = b"".join(child_blobs)
+        total = 13 + len(name) + len(props_b) + len(children_b)
+        header = struct.pack(
+            "<IIIB", pos + total, len(self.props), len(props_b), len(name)
+        )
+        return header + name + props_b + children_b
+
+
+def _fbx_i(v: int) -> bytes:
+    return b"I" + struct.pack("<i", v)
+
+
+def _fbx_l(v: int) -> bytes:
+    return b"L" + struct.pack("<q", v)
+
+
+def _fbx_d(v: float) -> bytes:
+    return b"D" + struct.pack("<d", v)
+
+
+def _fbx_c(v: int) -> bytes:
+    return b"C" + struct.pack("<B", v & 0xFF)
+
+
+def _fbx_s(s: str) -> bytes:
+    raw = s.encode("utf-8")
+    return b"S" + struct.pack("<I", len(raw)) + raw
+
+
+def _fbx_arr(code: int, fmt: str, values: list[float] | list[int]) -> bytes:
+    """数组属性：[type u8][count u32][compression u32=0][length u32][data]。"""
+    raw = struct.pack("<" + fmt * len(values), *values)
+    return struct.pack("<BIII", code, len(values), 0, len(raw)) + raw
+
+
+def _fbx_p(
+    name: str, ptype: str, values: list, subtype: str = "", flag: str = ""
+) -> _FbxNode:
+    """Properties70 子记录 P：[S 名][S 类型][S 子类][S 标志][值…]。"""
+    props = [_fbx_s(name), _fbx_s(ptype), _fbx_s(subtype), _fbx_s(flag)]
+    for v in values:
+        if isinstance(v, str):
+            props.append(_fbx_s(v))
+        elif isinstance(v, float):
+            props.append(_fbx_d(v))
+        else:
+            props.append(_fbx_i(int(v)))
+    return _FbxNode("P", props)
+
+
+def export_fbx_binary(asset: gt.GltfAsset, out_fbx: Path) -> None:
+    """导出单 Mesh 合并的二进制 FBX 7.4（含材质/贴图/Video 节点）。"""
+    out_fbx.parent.mkdir(parents=True, exist_ok=True)
+    prims = collect_prims(asset)
+    if not prims:
+        raise ValueError("资产中没有可导出的 primitive")
+
+    verts: list[float] = []
+    norms: list[float] = []
+    uvs: list[float] = []
+    poly_idx: list[int] = []
+    mat_per_poly: list[int] = []
+    norm_idx: list[int] = []
+    uv_idx: list[int] = []
+    v_off = 0
+
+    # glTF Y-up -> FBX Z-up（UpAxis=2 如实声明）：(x, y, z) -> (x, -z, y)
+    def to_z_up(v: Vec3) -> Vec3:
+        return (v[0], -v[2], v[1])
+
+    for prim in prims:
+        normals = vertex_normals(prim.verts, prim.indices)
+        for v in prim.verts:
+            verts += list(to_z_up(v))
+        for n in normals:
+            norms += list(to_z_up(n))
+        for k in range(0, len(prim.indices) - 2, 3):
+            tri = [prim.indices[k + t] for t in range(3)]
+            for t in range(3):
+                vi = tri[t]
+                if prim.uvs is not None:
+                    # FBX 导入器不翻转 v（glTF 导入器会）：写 1-v 对齐
+                    uvs += [prim.uvs[vi][0], 1.0 - prim.uvs[vi][1]]
+                else:
+                    uvs += [0.0, 0.0]
+                uv_idx.append(len(uv_idx))
+                norm_idx.append(v_off + vi)
+                mat_per_poly.append(prim.material_idx)
+            # FBX 多边形索引用补码标记最后一个顶点
+            poly_idx += [v_off + tri[0], v_off + tri[1], ~(v_off + tri[2])]
+        v_off += len(prim.verts)
+
+    doc = asset.doc
+    meshes = doc.get("meshes", [])
+    mesh_name = (meshes[0].get("name") if meshes else None) or "Mesh"
+    mats = doc.get("materials", [])
+    tex_names = _extract_textures(asset, out_fbx.parent)
+
+    def mat_name(i: int) -> str:
+        return (mats[i].get("name") if i < len(mats) else None) or f"mat{i}"
+
+    def video_name(tex_idx: int) -> str:
+        imgs = doc.get("images", [])
+        return (
+            imgs[tex_idx].get("name") if tex_idx < len(imgs) else None
+        ) or f"image{tex_idx}"
+
+    MODEL_ID, GEOM_ID = 100, 200
+    mat_ids = [300 + i for i in range(len(mats))]
+    tex_ids: list[int] = []
+    vid_ids: list[int] = []
+    for i, mat in enumerate(mats):
+        pbr = mat.get("pbrMetallicRoughness", {})
+        bct = mat.get("baseColorTexture") or pbr.get("baseColorTexture")
+        tex_ids.append(400 + i if bct is not None else 0)
+        vid_ids.append(500 + i if bct is not None else 0)
+
+    if len(mats) <= 1:
+        mat_layer = _FbxNode(
+            "LayerElementMaterial",
+            [_fbx_i(0)],
+            [
+                _FbxNode("Version", [_fbx_i(101)]),
+                _FbxNode("Name", [_fbx_s("")]),
+                _FbxNode("MappingInformationType", [_fbx_s("AllSame")]),
+                _FbxNode("ReferenceInformationType", [_fbx_s("IndexToDirect")]),
+                _FbxNode("Materials", [_fbx_arr(ord("i"), "i", [0])]),
+            ],
+        )
+    else:
+        mat_layer = _FbxNode(
+            "LayerElementMaterial",
+            [_fbx_i(0)],
+            [
+                _FbxNode("Version", [_fbx_i(101)]),
+                _FbxNode("Name", [_fbx_s("")]),
+                _FbxNode("MappingInformationType", [_fbx_s("ByPolygon")]),
+                _FbxNode("ReferenceInformationType", [_fbx_s("IndexToDirect")]),
+                _FbxNode("Materials", [_fbx_arr(ord("i"), "i", mat_per_poly)]),
+            ],
+        )
+
+    geo = _FbxNode(
+        "Geometry",
+        [_fbx_l(GEOM_ID), _fbx_s(f"{mesh_name}\x00\x01Geometry"), _fbx_s("Mesh")],
+        [
+            _FbxNode("Properties70"),
+            _FbxNode("GeometryVersion", [_fbx_i(124)]),
+            _FbxNode("Vertices", [_fbx_arr(ord("d"), "d", verts)]),
+            _FbxNode("PolygonVertexIndex", [_fbx_arr(ord("i"), "i", poly_idx)]),
+            _FbxNode(
+                "LayerElementNormal",
+                [_fbx_i(0)],
+                [
+                    _FbxNode("Version", [_fbx_i(101)]),
+                    _FbxNode("Name", [_fbx_s("")]),
+                    _FbxNode("MappingInformationType", [_fbx_s("ByPolygonVertex")]),
+                    _FbxNode("ReferenceInformationType", [_fbx_s("IndexToDirect")]),
+                    _FbxNode("Normals", [_fbx_arr(ord("d"), "d", norms)]),
+                    _FbxNode("NormalsIndex", [_fbx_arr(ord("i"), "i", norm_idx)]),
+                ],
+            ),
+            _FbxNode(
+                "LayerElementUV",
+                [_fbx_i(0)],
+                [
+                    _FbxNode("Version", [_fbx_i(101)]),
+                    _FbxNode("Name", [_fbx_s("UVMap")]),
+                    _FbxNode("MappingInformationType", [_fbx_s("ByPolygonVertex")]),
+                    _FbxNode("ReferenceInformationType", [_fbx_s("IndexToDirect")]),
+                    _FbxNode("UV", [_fbx_arr(ord("d"), "d", uvs)]),
+                    _FbxNode("UVIndex", [_fbx_arr(ord("i"), "i", uv_idx)]),
+                ],
+            ),
+            mat_layer,
+            _FbxNode(
+                "Layer",
+                [_fbx_i(0)],
+                [
+                    _FbxNode(
+                        "LayerElement",
+                        [],
+                        [
+                            _FbxNode("Type", [_fbx_s("LayerElementNormal")]),
+                            _FbxNode("TypedIndex", [_fbx_i(0)]),
+                        ],
+                    ),
+                    _FbxNode(
+                        "LayerElement",
+                        [],
+                        [
+                            _FbxNode("Type", [_fbx_s("LayerElementUV")]),
+                            _FbxNode("TypedIndex", [_fbx_i(0)]),
+                        ],
+                    ),
+                    _FbxNode(
+                        "LayerElement",
+                        [],
+                        [
+                            _FbxNode("Type", [_fbx_s("LayerElementMaterial")]),
+                            _FbxNode("TypedIndex", [_fbx_i(0)]),
+                        ],
+                    ),
+                ],
+            ),
+        ],
+    )
+    model = _FbxNode(
+        "Model",
+        [_fbx_l(MODEL_ID), _fbx_s(f"{mesh_name}\x00\x01Model"), _fbx_s("Mesh")],
+        [
+            _FbxNode("Version", [_fbx_i(232)]),
+            _FbxNode(
+                "Properties70",
+                [],
+                [
+                    _fbx_p("Lcl Rotation", "Lcl Rotation", [0.0, 0.0, 0.0], "", "A"),
+                    _fbx_p(
+                        "Lcl Scaling", "Lcl Scaling", [100.0, 100.0, 100.0], "", "A"
+                    ),
+                    _fbx_p("DefaultAttributeIndex", "int", [0], "Integer", ""),
+                    _fbx_p("InheritType", "enum", [1], "", ""),
+                ],
+            ),
+            _FbxNode("MultiLayer", [_fbx_i(0)]),
+            _FbxNode("MultiTake", [_fbx_i(0)]),
+            _FbxNode("Shading", [_fbx_c(1)]),
+            _FbxNode("Culling", [_fbx_s("CullingOff")]),
+        ],
+    )
+
+    obj_children = [geo, model]
+    conn_children = [
+        _FbxNode("C", [_fbx_s("OO"), _fbx_l(MODEL_ID), _fbx_l(0)]),
+        _FbxNode("C", [_fbx_s("OO"), _fbx_l(GEOM_ID), _fbx_l(MODEL_ID)]),
+    ]
+    for i, mat in enumerate(mats):
+        pbr = mat.get("pbrMetallicRoughness", {})
+        kd = pbr.get("baseColorFactor", [1.0, 1.0, 1.0, 1.0])
+        obj_children.append(
+            _FbxNode(
+                "Material",
+                [
+                    _fbx_l(mat_ids[i]),
+                    _fbx_s(f"{mat_name(i)}\x00\x01Material"),
+                    _fbx_s(""),
+                ],
+                [
+                    _FbxNode("Version", [_fbx_i(102)]),
+                    _FbxNode("ShadingModel", [_fbx_s("Phong")]),
+                    _FbxNode("MultiLayer", [_fbx_i(0)]),
+                    _FbxNode(
+                        "Properties70",
+                        [],
+                        [_fbx_p("DiffuseColor", "Color", list(kd[:3]), "", "A")],
+                    ),
+                ],
+            )
+        )
+        conn_children.append(
+            _FbxNode("C", [_fbx_s("OO"), _fbx_l(mat_ids[i]), _fbx_l(MODEL_ID)])
+        )
+        bct = mat.get("baseColorTexture") or pbr.get("baseColorTexture")
+        if bct is None or not tex_ids[i]:
+            continue
+        tex_idx = bct.get("index", 0)
+        rel = tex_names[tex_idx] if tex_idx < len(tex_names) else None
+        if rel is None:
+            continue
+        abs_path = str((out_fbx.parent / rel).resolve())
+        vname = video_name(tex_idx)
+        tname = f"base_color_texture_{i}"
+        obj_children.append(
+            _FbxNode(
+                "Texture",
+                [_fbx_l(tex_ids[i]), _fbx_s(f"{tname}\x00\x01Texture"), _fbx_s("")],
+                [
+                    _FbxNode("Type", [_fbx_s("TextureVideoClip")]),
+                    _FbxNode("Version", [_fbx_i(202)]),
+                    _FbxNode("TextureName", [_fbx_s(f"{tname}\x00\x01Texture")]),
+                    _FbxNode("Media", [_fbx_s(f"{vname}\x00\x01Video")]),
+                    _FbxNode("FileName", [_fbx_s(abs_path)]),
+                    _FbxNode("RelativeFilename", [_fbx_s(rel)]),
+                    _FbxNode(
+                        "Properties70",
+                        [],
+                        [
+                            _fbx_p("PremultiplyAlpha", "bool", [0], "", ""),
+                            _fbx_p("WrapModeU", "enum", [1], "", ""),
+                            _fbx_p("WrapModeV", "enum", [1], "", ""),
+                            _fbx_p("UseMaterial", "bool", [1], "", ""),
+                        ],
+                    ),
+                ],
+            )
+        )
+        obj_children.append(
+            _FbxNode(
+                "Video",
+                [_fbx_l(vid_ids[i]), _fbx_s(f"{vname}\x00\x01Video"), _fbx_s("Clip")],
+                [
+                    _FbxNode("Type", [_fbx_s("Clip")]),
+                    _FbxNode(
+                        "Properties70",
+                        [],
+                        [_fbx_p("Path", "KString", [abs_path], "Url", "")],
+                    ),
+                    _FbxNode("UseMipMap", [_fbx_i(0)]),
+                    _FbxNode("Filename", [_fbx_s(abs_path)]),
+                    _FbxNode("RelativeFilename", [_fbx_s(rel)]),
+                ],
+            )
+        )
+        conn_children.append(
+            _FbxNode(
+                "C",
+                [
+                    _fbx_s("OP"),
+                    _fbx_l(tex_ids[i]),
+                    _fbx_l(mat_ids[i]),
+                    _fbx_s("DiffuseColor"),
+                ],
+            )
+        )
+        conn_children.append(
+            _FbxNode("C", [_fbx_s("OO"), _fbx_l(vid_ids[i]), _fbx_l(tex_ids[i])])
+        )
+
+    roots = [
+        _FbxNode(
+            "FBXHeaderExtension",
+            [],
+            [
+                _FbxNode("FBXHeaderVersion", [_fbx_i(1003)]),
+                _FbxNode("FBXVersion", [_fbx_i(7400)]),
+                _FbxNode("Creator", [_fbx_s("export_mesh.py (gltf->fbx) binary")]),
+            ],
+        ),
+        _FbxNode(
+            "GlobalSettings",
+            [],
+            [
+                _FbxNode("Version", [_fbx_i(1000)]),
+                _FbxNode(
+                    "Properties70",
+                    [],
+                    [
+                        _fbx_p("UpAxis", "int", [2], "Integer", ""),
+                        _fbx_p("UpAxisSign", "int", [1], "Integer", ""),
+                        _fbx_p("FrontAxis", "int", [4], "Integer", ""),
+                        _fbx_p("FrontAxisSign", "int", [1], "Integer", ""),
+                        _fbx_p("CoordAxis", "int", [0], "Integer", ""),
+                        _fbx_p("CoordAxisSign", "int", [1], "Integer", ""),
+                    ],
+                ),
+            ],
+        ),
+        _FbxNode("Objects", [], obj_children),
+        _FbxNode("Connections", [], conn_children),
+        _FbxNode("Takes", [], [_FbxNode("Current", [_fbx_s("")])]),
+    ]
+    body = bytearray()
+    pos = 27
+    for root in roots:
+        blob = root.serialize(pos)
+        body += blob
+        pos += len(blob)
+    # 文件尾 trailer（对照 Blender 5.0 导出样本）：12 零 + GUID + 14 零 +
+    # 版本号 + 120 零 + GUID；读取器以此校验文件收尾
+    trailer = (
+        b"\x00" * 12
+        + uuid.uuid4().bytes
+        + b"\x00" * 14
+        + struct.pack("<I", 7400)
+        + b"\x00" * 120
+        + uuid.uuid4().bytes
+    )
+    header = b"Kaydara FBX Binary  \x00\x1a\x00" + struct.pack("<I", 7400)
+    out_fbx.write_bytes(header + bytes(body) + trailer)
 
 
 # --------------------------------------------------------------------------
@@ -348,10 +764,15 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="glTF/glb -> OBJ/FBX 导出")
     ap.add_argument("file", help="输入 .gltf/.glb")
     ap.add_argument("--obj", help="输出 .obj 路径（同时写 .mtl 与贴图）")
-    ap.add_argument("--fbx", help="输出 .fbx 路径（ASCII FBX 7.4）")
+    ap.add_argument(
+        "--fbx", help="输出 .fbx 路径（二进制 FBX 7.4，Blender 5.x 可导入）"
+    )
+    ap.add_argument(
+        "--fbx-ascii", help="输出 .fbx 路径（旧版 ASCII FBX 7.4，无材质/贴图）"
+    )
     args = ap.parse_args()
-    if not args.obj and not args.fbx:
-        print("错误: 至少指定 --obj 或 --fbx 之一", file=sys.stderr)
+    if not args.obj and not args.fbx and not args.fbx_ascii:
+        print("错误: 至少指定 --obj / --fbx / --fbx-ascii 之一", file=sys.stderr)
         return 2
 
     asset = gt.read_asset(Path(args.file))
@@ -359,8 +780,11 @@ def main() -> int:
         export_obj(asset, Path(args.obj))
         print(f"已导出 OBJ: {args.obj}")
     if args.fbx:
-        export_fbx(asset, Path(args.fbx))
-        print(f"已导出 FBX: {args.fbx}")
+        export_fbx_binary(asset, Path(args.fbx))
+        print(f"已导出 FBX(二进制): {args.fbx}")
+    if args.fbx_ascii:
+        export_fbx(asset, Path(args.fbx_ascii))
+        print(f"已导出 FBX(ASCII): {args.fbx_ascii}")
     return 0
 
 
