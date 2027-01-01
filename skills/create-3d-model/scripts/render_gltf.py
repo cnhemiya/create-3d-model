@@ -202,9 +202,9 @@ def load_obj(path: Path) -> list[Prim]:
         if line.startswith("v "):
             vs.append(tuple(float(x) for x in line.split()[1:4]))  # type: ignore[arg-type]
         elif line.startswith("vt "):
-            uvs_all.append(
-                (float(line.split()[1]), float(line.split()[2]))
-            )
+            # OBJ 规范 uv 原点在左下（v 向上）；本渲染器按 glTF 约定
+            # 自上而下采样（v 向下，ty = v * th），读入时翻转 v 对齐
+            uvs_all.append((float(line.split()[1]), 1.0 - float(line.split()[2])))
         elif line.startswith("usemtl "):
             current_mtl = line.split(None, 1)[1].strip()
             if current_mtl not in group_faces:
@@ -242,7 +242,9 @@ def load_obj(path: Path) -> list[Prim]:
             tex_file = path.parent / tex_name
             if str(tex_file) not in tex_cache:
                 try:
-                    tex_cache[str(tex_file)] = png_util.decode_png(tex_file.read_bytes())
+                    tex_cache[str(tex_file)] = png_util.decode_png(
+                        tex_file.read_bytes()
+                    )
                 except (OSError, ValueError):
                     tex_cache[str(tex_file)] = None
             tex = tex_cache[str(tex_file)]

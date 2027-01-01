@@ -222,20 +222,15 @@ def _ring(
 def add_box(
     pos: list, idx: list, uv: list, center, size, rot_x_deg: float = 0.0
 ) -> None:
-    """追加长方体，六个面各映射整块 uv 矩形。"""
+    """追加长方体，六个面各映射整块 uv 矩形。
+
+    每面独立 4 顶点（每盒 24 顶点），避免 8 顶点共享被逐面覆写 uv 时互串
+    （见 SKILL.md §5）；面的顶点顺序与绕序和旧实现一致。
+    """
     cx, cy, cz = center
     hx, hy, hz = (s / 2.0 for s in size)
     phi = math.radians(rot_x_deg)
     cos_p, sin_p = math.cos(phi), math.sin(phi)
-    vi: dict[tuple[int, int, int], int] = {}
-    for dx in (-1, 1):
-        for dy in (-1, 1):
-            for dz in (-1, 1):
-                vi[(dx, dy, dz)] = len(pos)
-                y2 = dy * hy * cos_p - dz * hz * sin_p
-                z2 = dy * hy * sin_p + dz * hz * cos_p
-                pos.append((cx + dx * hx, cy + y2, cz + z2))
-                uv.append((0.0, 0.0))  # 占位，按面覆写
     quads = [
         [(1, -1, -1), (1, 1, -1), (1, 1, 1), (1, -1, 1)],
         [(-1, -1, 1), (-1, 1, 1), (-1, 1, -1), (-1, -1, -1)],
@@ -246,9 +241,13 @@ def add_box(
     ]
     face_uvs = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]
     for quad in quads:
-        for q, fuv in zip(quad, face_uvs):
-            uv[vi[q]] = fuv
-        a, b, c, d = (vi[q] for q in quad)
+        base = len(pos)
+        for (dx, dy, dz), fuv in zip(quad, face_uvs):
+            y2 = dy * hy * cos_p - dz * hz * sin_p
+            z2 = dy * hy * sin_p + dz * hz * cos_p
+            pos.append((cx + dx * hx, cy + y2, cz + z2))
+            uv.append(fuv)
+        a, b, c, d = base, base + 1, base + 2, base + 3
         idx += [a, b, c, a, c, d]
 
 
@@ -732,9 +731,11 @@ def build_model() -> tuple[dict, bytes, bytes]:
                     "baseColorFactor": [1.0, 1.0, 1.0, 1.0],
                     "metallicFactor": 0.0,
                     "roughnessFactor": 0.9,
+                    # 规范：baseColorTexture 必须在 pbrMetallicRoughness 内，
+                    # 放材质顶层会被 Blender 等解析器忽略 → 白模
+                    "baseColorTexture": {"index": 0, "texCoord": 0},
                 },
                 "doubleSided": True,
-                "baseColorTexture": {"index": 0, "texCoord": 0},
             }
         ],
         "samplers": [
